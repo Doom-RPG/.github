@@ -1,0 +1,6 @@
+{
+  "name": "Auto Assign Doom-RPG",
+  "description": "Atribui automaticamente um responsável a cada issue ou pull request aberto.",
+  "iconName": "octicon person-add",
+  "categories": ["Automation"]
+}

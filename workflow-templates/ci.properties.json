@@ -1,0 +1,7 @@
+{
+  "name": "CI Doom-RPG (Node + Vite)",
+  "description": "Instala dependências, roda os testes com cobertura e compila o projeto usando o workflow reutilizável da organização.",
+  "iconName": "octicon check-circle",
+  "categories": ["JavaScript", "TypeScript", "Vue"],
+  "filePatterns": ["package.json$"]
+}

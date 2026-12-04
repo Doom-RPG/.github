@@ -1,0 +1,200 @@
+name: Release Node (reutilizável)
+
+# Cada push na main gera um Release novo com o build (dist/) zipado.
+#
+# Versão: o arquivo de versão (package.json por padrão, ou um VERSION em texto)
+# define major.minor; o patch sobe sozinho a partir da última tag vX.Y.* (sem
+# tag ainda, usa o patch do arquivo). Depois do Release, a versão publicada é
+# gravada de volta no arquivo das branches em `sync-branches` (commit do
+# github-actions[bot]). Para subir minor/major, edite a versão para X.Y.0 no PR:
+# o release sai exatamente com essa versão.
+#
+# Fora da main (workflow_dispatch em outra branch) é um ensaio: gera e testa o
+# build, guarda como artifact, mas não cria tag nem Release.
+#
+# Uso em outro repositório (.github/workflows/release.yml):
+#
+#   on:
+#     push:
+#       branches: [main]
+#     workflow_dispatch:
+#   permissions:
+#     contents: write
+#   jobs:
+#     release:
+#       uses: Doom-RPG/.github/.github/workflows/release-node.yml@main
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        type: string
+        default: "22"
+      working-directory:
+        description: Pasta do package.json
+        type: string
+        default: "."
+      version-file:
+        description: package.json ou arquivo VERSION (X.Y.Z), relativo a working-directory
+        type: string
+        default: "package.json"
+      test-script:
+        description: Script npm que serve de gate do release (vazio = pula)
+        type: string
+        default: "test"
+      build-script:
+        type: string
+        default: "build"
+      build-dir:
+        description: Pasta gerada pelo build, relativa a working-directory
+        type: string
+        default: "dist"
+      asset-prefix:
+        description: Prefixo do zip e do nome do Release (vazio = nome do repositório)
+        type: string
+        default: ""
+      sync-branches:
+        description: Branches que recebem a versão publicada, separadas por espaço (vazio = nenhuma)
+        type: string
+        default: "main"
+
+permissions:
+  contents: write   # criar tag, Release e gravar a versão (nada além disso)
+
+jobs:
+  release:
+    name: Build e Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Dois merges seguidos não podem calcular a mesma tag
+    concurrency:
+      group: release-${{ github.repository }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Checkout (com tags)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Preparar Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes (gate do release)
+        if: inputs.test-script != ''
+        env:
+          SCRIPT: ${{ inputs.test-script }}
+        run: npm run "$SCRIPT"
+
+      - name: Próxima versão
+        id: versao
+        env:
+          VERSION_FILE: ${{ inputs.version-file }}
+        run: |
+          if [[ "$VERSION_FILE" == *.json ]]; then
+            base=$(node -p "require(require('path').resolve(process.argv[1])).version" "$VERSION_FILE")
+          else
+            base=$(tr -d '[:space:]' < "$VERSION_FILE")
+          fi
+          if [[ ! "$base" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Versão inválida em $VERSION_FILE: '$base' (use X.Y.Z)"
+            exit 1
+          fi
+          mm="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+          patch_base=${BASH_REMATCH[3]}
+          max=-1
+          while read -r tag; do
+            p="${tag#"v$mm."}"
+            if [[ "$p" =~ ^[0-9]+$ ]] && (( p > max )); then max=$p; fi
+          done < <(git tag --list "v$mm.*")
+          if (( max >= 0 )); then
+            patch=$(( max + 1 > patch_base ? max + 1 : patch_base ))
+          else
+            patch=$patch_base
+          fi
+          v="$mm.$patch"
+          echo "Versão: $v"
+          echo "versao=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          SCRIPT: ${{ inputs.build-script }}
+        run: npm run "$SCRIPT"
+
+      - name: Empacotar o build
+        id: pacote
+        env:
+          BUILD_DIR: ${{ inputs.build-dir }}
+          PREFIX: ${{ inputs.asset-prefix || github.event.repository.name }}
+          VERSAO: ${{ steps.versao.outputs.versao }}
+        run: |
+          [[ -d "$BUILD_DIR" ]] || { echo "::error::Pasta de build '$BUILD_DIR' não existe"; exit 1; }
+          mkdir -p "$GITHUB_WORKSPACE/release-assets"
+          zip_name="$PREFIX-v$VERSAO.zip"
+          (cd "$BUILD_DIR" && zip -qr "$GITHUB_WORKSPACE/release-assets/$zip_name" .)
+          echo "arquivo=release-assets/$zip_name" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar build do ensaio (artifact)
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-ensaio
+          path: ${{ steps.pacote.outputs.arquivo }}
+          retention-days: 7
+
+      - name: Publicar Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.versao.outputs.versao }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ inputs.asset-prefix || github.event.repository.name }} v${{ steps.versao.outputs.versao }}
+          generate_release_notes: true
+          make_latest: true
+          files: ${{ steps.pacote.outputs.arquivo }}
+          fail_on_unmatched_files: true
+
+      # Sem isto a versão do repositório ficava parada (ex.: 0.1.0 com o v0.1.5
+      # publicado). Commit feito com o GITHUB_TOKEN não dispara outro workflow,
+      # então não há release em loop. Falhar aqui (ex.: branch protegida) não
+      # desfaz o Release: só fica o aviso no log.
+      - name: Gravar a versão publicada nas branches
+        if: github.ref == 'refs/heads/main' && inputs.sync-branches != ''
+        continue-on-error: true
+        env:
+          VERSION_FILE: ${{ inputs.version-file }}
+          VERSAO: ${{ steps.versao.outputs.versao }}
+          BRANCHES: ${{ inputs.sync-branches }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git stash --include-untracked --quiet || true
+          for branch in $BRANCHES; do
+            if ! git fetch --quiet origin "$branch"; then
+              echo "::warning::Branch $branch não encontrada"; continue
+            fi
+            git switch --quiet -C "sync-versao-$branch" "origin/$branch"
+            if [[ "$VERSION_FILE" == *.json ]]; then
+              npm version "$VERSAO" --no-git-tag-version --allow-same-version > /dev/null
+            else
+              printf '%s\n' "$VERSAO" > "$VERSION_FILE"
+            fi
+            if git diff --quiet; then
+              echo "$branch já está em $VERSAO"; continue
+            fi
+            git commit --quiet -am "chore(release): versão $VERSAO [skip ci]"
+            if git push --quiet origin "HEAD:$branch"; then
+              echo "Versão da $branch -> $VERSAO"
+            else
+              echo "::warning::Não consegui gravar a versão na $branch"
+            fi
+          done

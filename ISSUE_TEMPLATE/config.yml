@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Reportar vulnerabilidade de segurança
+    url: https://github.com/Doom-RPG/.github/blob/main/SECURITY.md
+    about: Não abra issue pública. Siga as instruções de relato privado.
+  - name: 📚 Documentação do projeto
+    url: https://github.com/Doom-RPG/docs
+    about: Regras do Protocolo Argent, guias e decisões já registradas.

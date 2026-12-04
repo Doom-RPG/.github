@@ -1,0 +1,19 @@
+name: Auto Assign
+
+on:
+  issues:
+    types: [opened]
+  pull_request:
+    types: [opened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  assign:
+    uses: Doom-RPG/.github/.github/workflows/auto-assign.yml@main
+    with:
+      # Troque pelos logins de quem deve receber as issues e PRs novos
+      assignees: "seu-usuario"
+      num-of-assignees: 1

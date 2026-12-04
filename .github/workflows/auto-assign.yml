@@ -1,0 +1,46 @@
+name: Auto Assign (reutilizável)
+
+# Atribui responsáveis a issues e PRs recém-abertos.
+# Uso em outro repositório (.github/workflows/auto-assign.yml):
+#
+#   on:
+#     issues:
+#       types: [opened]
+#     pull_request:
+#       types: [opened]
+#   permissions:
+#     issues: write
+#     pull-requests: write
+#   jobs:
+#     assign:
+#       uses: Doom-RPG/.github/.github/workflows/auto-assign.yml@main
+#       with:
+#         assignees: usuario1,usuario2
+on:
+  workflow_call:
+    inputs:
+      assignees:
+        description: Logins separados por vírgula
+        type: string
+        required: true
+      num-of-assignees:
+        description: Quantos responsáveis sortear da lista (0 = todos)
+        type: number
+        default: 1
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  assign:
+    name: Atribuir responsável
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Auto-assign
+        uses: pozil/auto-assign-issue@d6e511896e5f1d2408e74db74416647d8ff80c8c # v4.1.0
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          assignees: ${{ inputs.assignees }}
+          numOfAssignee: ${{ inputs.num-of-assignees }}

@@ -1,0 +1,55 @@
+name: "✅ Tarefa"
+description: Tarefa técnica, melhoria ou item de backlog
+title: "[Tarefa] "
+labels: ["tarefa"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - Telas (pages / artboards)
+        - Componentes
+        - Motor de regras (src/rules)
+        - Estado (src/store)
+        - Estilo / design
+        - Testes
+        - Infra / CI
+        - Documentação
+    validations:
+      required: true
+
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+      description: O que precisa existir e por que isso importa para a campanha?
+    validations:
+      required: true
+
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Critérios de pronto
+      placeholder: |
+        - [ ] ...
+        - [ ] Testes cobrindo o caso novo
+    validations:
+      required: true
+
+  - type: dropdown
+    id: prioridade
+    attributes:
+      label: Prioridade
+      options:
+        - Baixa
+        - Média
+        - Alta
+    validations:
+      required: true
+
+  - type: textarea
+    id: notas
+    attributes:
+      label: Notas e dependências
+      description: Links, decisões já tomadas, outras issues relacionadas.

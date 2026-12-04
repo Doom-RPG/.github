@@ -1,0 +1,71 @@
+name: Validar configuração
+
+# CI deste repositório: confere workflows, templates e formulários antes que
+# uma mudança quebrada se espalhe para os outros repositórios da organização.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    name: Workflows (actionlint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Instalar actionlint
+        run: bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+      - name: Rodar actionlint
+        run: ./actionlint -color .github/workflows/*.yml workflow-templates/*.yml
+
+  formularios:
+    name: Formulários e templates (YAML / JSON)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Conferir sintaxe
+        run: |
+          pip install --quiet pyyaml
+          python3 - <<'PY'
+          import glob, json, sys, yaml
+
+          erros = 0
+          for f in sorted(glob.glob("ISSUE_TEMPLATE/*.yml") + glob.glob(".github/*.yml") + glob.glob("templates/*.yml")):
+              try:
+                  dados = yaml.safe_load(open(f, encoding="utf-8"))
+                  if f.startswith("ISSUE_TEMPLATE/") and not f.endswith("config.yml"):
+                      for chave in ("name", "description", "body"):
+                          if chave not in dados:
+                              raise ValueError(f"falta a chave '{chave}'")
+                      ids = [b["id"] for b in dados["body"] if "id" in b]
+                      if len(ids) != len(set(ids)):
+                          raise ValueError("ids repetidos no body")
+                  print(f"ok   {f}")
+              except Exception as e:
+                  erros += 1
+                  print(f"::error file={f}::{e}")
+
+          for f in sorted(glob.glob("workflow-templates/*.properties.json")):
+              try:
+                  dados = json.load(open(f, encoding="utf-8"))
+                  for chave in ("name", "description"):
+                      if chave not in dados:
+                          raise ValueError(f"falta a chave '{chave}'")
+                  print(f"ok   {f}")
+              except Exception as e:
+                  erros += 1
+                  print(f"::error file={f}::{e}")
+
+          sys.exit(1 if erros else 0)
+          PY

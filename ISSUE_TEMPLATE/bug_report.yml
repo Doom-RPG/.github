@@ -1,0 +1,83 @@
+name: "🐛 Relato de bug"
+description: Algo no Portal Argent não está funcionando como esperado
+title: "[Bug] "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por reportar! Quanto mais detalhes, mais rápido a gente investiga.
+        ⚠️ **Não cole tokens, senhas nem dados pessoais de jogadores.** Use nomes fictícios.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área afetada
+      options:
+        - Terminal (início / campanha)
+        - Recrutamento (dossiê, raças, origens, classes)
+        - Jornada (criação de personagem / HUD)
+        - Meus Combatentes (ficha, modo sessão, rolagens)
+        - Interlúdio (subida de nível)
+        - Arquivos (glossário / busca)
+        - Comando (painel do Mestre)
+        - Motor de regras (cálculo de PV, PEP, CA, ataques)
+        - Layout / responsivo (celular)
+        - Infra / CI / Build
+        - Outro
+    validations:
+      required: true
+
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que aconteceu
+      description: Descreva o problema com clareza.
+    validations:
+      required: true
+
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que era esperado
+      description: Se for erro de regra, cite a seção do documento do sistema.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduzir
+    attributes:
+      label: Passos para reproduzir
+      placeholder: |
+        1. Abrir /recrutamento/jornada
+        2. Escolher a classe ...
+        3. Ver o valor de CA ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severidade
+    attributes:
+      label: Gravidade
+      options:
+        - Baixa (incômodo visual)
+        - Média (atrapalha o uso)
+        - Alta (bloqueia a criação ou a sessão)
+        - Crítica (perda de fichas / dados salvos)
+    validations:
+      required: true
+
+  - type: input
+    id: ambiente
+    attributes:
+      label: Navegador e dispositivo
+      placeholder: "Chrome 140 · Windows 11 / Safari · iPhone 15"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console ou mensagem de erro
+      description: Abra o DevTools (F12 → Console) e cole o erro. Remova qualquer dado pessoal.
+      render: shell

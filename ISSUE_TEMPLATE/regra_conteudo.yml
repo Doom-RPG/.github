@@ -1,0 +1,82 @@
+name: "📜 Regra ou conteúdo do Protocolo Argent"
+description: Proponha ou corrija uma regra, raça, origem, classe, arma ou condição
+title: "[Regra] "
+labels: ["regra", "needs-rules-review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        O motor de regras (`src/rules/`) calcula PV, PEP, CA e ataques a partir destes dados.
+        Toda regra nova ou alterada passa por esta triagem antes de virar código, para
+        não quebrar fichas que já existem.
+
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Tipo de conteúdo
+      options:
+        - Raça
+        - Origem
+        - Classe / subclasse
+        - Talento / habilidade
+        - Arma / equipamento / munição
+        - Condição
+        - Regra de combate
+        - Subida de nível (Interlúdio)
+        - Glossário
+    validations:
+      required: true
+
+  - type: dropdown
+    id: acao
+    attributes:
+      label: Ação
+      options:
+        - Adicionar conteúdo novo
+        - Corrigir conteúdo existente
+        - Remover conteúdo
+    validations:
+      required: true
+
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Descrição da regra
+      description: Resuma com suas palavras. Não cole trechos longos de material protegido.
+    validations:
+      required: true
+
+  - type: input
+    id: referencia
+    attributes:
+      label: Referência
+      description: Documento e seção/página (por exemplo, um arquivo em `refs/`).
+      placeholder: "refs/protocolo-argent.pdf · cap. 3, p. 42"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: impacto
+    attributes:
+      label: O que muda nos cálculos?
+      multiple: true
+      options:
+        - PV
+        - PEP
+        - CA
+        - Ataques / dano
+        - Munição
+        - Proficiências / perícias
+        - Nada (só texto)
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirmacoes
+    attributes:
+      label: Confirmações
+      options:
+        - label: Conferi a regra no documento do sistema
+          required: true
+        - label: Pensei no que acontece com fichas já salvas
+          required: true

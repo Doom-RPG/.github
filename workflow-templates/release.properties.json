@@ -1,0 +1,7 @@
+{
+  "name": "Release Doom-RPG (tag + build zipado)",
+  "description": "A cada push na branch padrão calcula a próxima versão, publica um Release com o build zipado e grava a versão de volta no package.json.",
+  "iconName": "octicon rocket",
+  "categories": ["JavaScript", "TypeScript", "Vue"],
+  "filePatterns": ["package.json$"]
+}
