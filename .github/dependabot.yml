@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # Mantém as actions dos workflows reutilizáveis atualizadas. Como os outros
+  # repositórios chamam estes workflows, um bump aqui chega a todos de uma vez.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "monthly"
+    labels: ["dependencies", "ci"]
+    groups:
+      github-actions:
+        update-types: ["minor", "patch", "major"]
+        # Actions costumam ser seguras de agrupar até em majors:
+        # são bumps de infraestrutura de CI, não de runtime da aplicação.

@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [$default-branch]
+  pull_request:
+    branches: [$default-branch]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: Doom-RPG/.github/.github/workflows/ci-node.yml@main
+    with:
+      node-version: "22"
+      test-script: "test:coverage"
+      build-script: "build"

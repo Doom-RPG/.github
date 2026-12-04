@@ -1,0 +1,35 @@
+name: "✨ Sugestão de funcionalidade"
+description: Sugira algo novo para o Portal Argent
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qual problema isso resolve?
+      description: Descreva a limitação atual, para jogador ou para o Mestre.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Solução proposta
+    validations:
+      required: true
+
+  - type: dropdown
+    id: publico
+    attributes:
+      label: Quem usa
+      options:
+        - Jogadores
+        - Mestre
+        - Ambos
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas

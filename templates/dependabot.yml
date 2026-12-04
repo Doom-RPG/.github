@@ -1,0 +1,27 @@
+# Modelo de dependabot.yml para os repositórios de código da organização.
+# O GitHub NÃO herda este arquivo: copie para `.github/dependabot.yml` em cada
+# repositório e ajuste `directory` / `target-branch`.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "frontend"]
+    groups:
+      npm-minor-patch:
+        update-types: ["minor", "patch"]
+      # Majors ficam de fora do grupo de propósito: vêm em PR separada,
+      # porque merecem revisão manual (Vue, Vite e Vitest quebram em major).
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "monthly"
+    labels: ["dependencies", "ci"]
+    groups:
+      github-actions:
+        update-types: ["minor", "patch", "major"]

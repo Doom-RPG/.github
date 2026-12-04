@@ -1,0 +1,19 @@
+name: Release
+
+# Cada merge na main gera um Release novo (vX.Y.Z) com o build zipado.
+# Para subir minor/major, mude a versão do package.json para X.Y.0 no PR.
+on:
+  push:
+    branches: [$default-branch]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: Doom-RPG/.github/.github/workflows/release-node.yml@main
+    with:
+      version-file: "package.json"
+      build-dir: "dist"
+      sync-branches: "$default-branch"

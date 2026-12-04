@@ -1,0 +1,79 @@
+name: CI Node (reutilizável)
+
+# Workflow reutilizável: testes + build de projetos Node/Vite da organização.
+# Uso em outro repositório (.github/workflows/ci.yml):
+#
+#   jobs:
+#     ci:
+#       uses: Doom-RPG/.github/.github/workflows/ci-node.yml@main
+#       with:
+#         node-version: "22"
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: Versão do Node.js
+        type: string
+        default: "22"
+      working-directory:
+        description: Pasta do package.json
+        type: string
+        default: "."
+      test-script:
+        description: Script npm de testes (vazio = pula)
+        type: string
+        default: "test:coverage"
+      build-script:
+        description: Script npm de build (vazio = pula)
+        type: string
+        default: "build"
+      coverage-path:
+        description: Pasta do relatório de cobertura, relativa a working-directory
+        type: string
+        default: "coverage/"
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Preparar Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Rodar a suíte de testes
+        if: inputs.test-script != ''
+        env:
+          SCRIPT: ${{ inputs.test-script }}
+        run: npm run "$SCRIPT"
+
+      - name: Compilar
+        if: inputs.build-script != ''
+        env:
+          SCRIPT: ${{ inputs.build-script }}
+        run: npm run "$SCRIPT"
+
+      - name: Guardar o relatório de cobertura
+        if: always() && inputs.coverage-path != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: cobertura
+          path: ${{ inputs.working-directory }}/${{ inputs.coverage-path }}
+          if-no-files-found: ignore
+          retention-days: 7
